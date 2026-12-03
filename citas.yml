@@ -1,0 +1,33 @@
+name: Revisar citas DIAN
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # cada 15 min (UTC; el retraso de GitHub es normal)
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "debug (sin correo) o normal"
+        default: "debug"
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright && playwright install --with-deps chromium
+      - name: Ejecutar
+        env:
+          MODO: ${{ github.event.inputs.modo || 'normal' }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: python check_citas.py
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.inputs.modo == 'debug'
+        with:
+          name: salida
+          path: salida/
